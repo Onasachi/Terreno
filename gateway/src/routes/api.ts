@@ -31,9 +31,9 @@ interface Opened {
 }
 
 /**
- * Try each adapter in order. A timeout, network error, 429 or 5xx before the
- * first byte moves on to the next subnet. Any other 4xx is the caller's own
- * error and is returned as is.
+ * Try each adapter in order. A timeout, network error, 429, 5xx, or a refusal
+ * of our own subnet account (401, 402, 403) before the first byte moves on to
+ * the next subnet. Any other 4xx is the caller's own error and is returned as is.
  */
 async function openUpstream(
   adapters: ChatAdapter[],
@@ -57,7 +57,9 @@ async function openUpstream(
     tried++;
     try {
       const res = await adapter.send({ ...body, model: upstreamModel }, ctl.signal);
-      if (res.status >= 500 || res.status === 429) {
+      // 401, 402 and 403 are about our account with the subnet (bad key, no credit),
+      // never about the caller, so they must not reach the caller as their own error.
+      if (res.status >= 500 || [401, 402, 403, 429].includes(res.status)) {
         lastError = `${adapter.name} returned ${res.status}`;
         await res.body?.cancel().catch(() => {});
         continue;
@@ -400,7 +402,7 @@ export function registerApiRoutes(app: FastifyInstance, db: Db, cfg: Config) {
       };
     } catch (e) {
       await settle(db, { ...base, chargeKobo: 0, latencyMs: Date.now() - started, error: (e as Error).message });
-      const status = e instanceof UpstreamError && e.status < 500 && e.status !== 401 && e.status !== 403 ? 400 : 502;
+      const status = e instanceof UpstreamError && e.status < 500 && ![401, 402, 403, 429].includes(e.status) ? 400 : 502;
       return apiError(reply, status, "upstream_error", `Search failed: ${(e as Error).message}`);
     }
   });

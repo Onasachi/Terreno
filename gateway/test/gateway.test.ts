@@ -30,7 +30,7 @@ function listen(handler: (req: IncomingMessage, res: ServerResponse, body: strin
 }
 const urlOf = (s: Server) => `http://127.0.0.1:${(s.address() as AddressInfo).port}`;
 
-function chatMock(name: string, state: { mode: "ok" | "500" | "hang"; calls: number }) {
+function chatMock(name: string, state: { mode: "ok" | "500" | "402" | "hang"; calls: number }) {
   return listen((req, res, body) => {
     if (req.url?.endsWith("/models")) {
       res.setHeader("content-type", "application/json");
@@ -44,8 +44,8 @@ function chatMock(name: string, state: { mode: "ok" | "500" | "hang"; calls: num
       );
     }
     state.calls++;
-    if (state.mode === "500") {
-      res.statusCode = 500;
+    if (state.mode === "500" || state.mode === "402") {
+      res.statusCode = Number(state.mode);
       return res.end("boom");
     }
     if (state.mode === "hang") return; // never answers
@@ -76,8 +76,8 @@ let cfg: Config;
 let app: ReturnType<typeof buildApp>;
 let base: string;
 const servers: Server[] = [];
-const primary = { mode: "ok" as "ok" | "500" | "hang", calls: 0 };
-const secondary = { mode: "ok" as "ok" | "500" | "hang", calls: 0 };
+const primary = { mode: "ok" as "ok" | "500" | "402" | "hang", calls: 0 };
+const secondary = { mode: "ok" as "ok" | "500" | "402" | "hang", calls: 0 };
 let checkoutSeq = 0;
 
 async function signup(email: string) {
@@ -361,6 +361,22 @@ describe("gateway", () => {
     const usage = await (await u.dash("/dash/usage")).json();
     const nineteen = usage.by_subnet.find((x: any) => x.subnet === "nineteen");
     expect(nineteen).toMatchObject({ requests: 3, failovers: 3 });
+  });
+
+  it("never shows the caller a 402 that is about our own subnet account", async () => {
+    const u = await fundedUser("upstream402@example.com", "1000.00");
+    primary.mode = "402";
+    const viaFailover = await u.api("/v1/chat/completions", { model: MODEL, messages: [{ role: "user", content: "hi" }] });
+    expect(viaFailover.status).toBe(200);
+    expect((await viaFailover.json()).terreno.subnet).toBe("nineteen");
+    secondary.mode = "402";
+    const before = await u.balance();
+    const res = await u.api("/v1/chat/completions", { model: MODEL, messages: [{ role: "user", content: "hi" }] });
+    expect(res.status).toBe(502);
+    expect((await res.json()).error.code).toBe("upstream_unavailable");
+    expect(await u.balance()).toBe(before);
+    primary.mode = "ok";
+    secondary.mode = "ok";
   });
 
   it("enforces a per-key spend limit", async () => {

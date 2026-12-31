@@ -1,0 +1,13 @@
+{
+  "name": "terreno",
+  "private": true,
+  "workspaces": ["gateway", "web"],
+  "scripts": {
+    "db:up": "docker compose up -d db",
+    "db:down": "docker compose down",
+    "migrate": "npm run migrate -w gateway",
+    "dev:gateway": "npm run dev -w gateway",
+    "dev:web": "npm run dev -w web",
+    "test": "npm test -w gateway"
+  }
+}

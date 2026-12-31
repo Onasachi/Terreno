@@ -72,7 +72,8 @@ createServer((req, res) => {
     // ---- Desearch ----
     if (path === "/desearch/search" && req.method === "POST") {
       const b = JSON.parse(raw);
-      const n = Math.min(b.count ?? 10, 5);
+      if (![10, 15, 20].includes(b.count)) return send(422, { detail: "count must be 10, 15 or 20" });
+      const n = b.count;
       return send(200, {
         results: Array.from({ length: n }, (_, i) => ({
           url: `https://example.com/${i + 1}`, title: `Result ${i + 1} for ${b.query}`, highlights: [`Mock snippet ${i + 1}.`],

@@ -146,11 +146,15 @@ beforeAll(async () => {
       res.statusCode = 401;
       return res.end("{}");
     }
+    if (![10, 15, 20].includes(b.count)) {
+      res.statusCode = 422; // the real API accepts only these sizes
+      return res.end("{}");
+    }
     res.setHeader("content-type", "application/json");
     res.end(
       JSON.stringify({
-        results: [{ url: "https://example.com", title: `About ${b.query}`, highlights: ["one", "two"] }],
-        cost_usd: 0.003,
+        results: Array.from({ length: b.count }, () => ({ url: "https://example.com", title: `About ${b.query}`, highlights: ["one", "two"] })),
+        cost_usd: 0.0003 * b.count,
       }),
     );
   });
@@ -401,6 +405,15 @@ describe("gateway", () => {
     expect(body.terreno.cost_ngn).toBe("5.18");
     expect(await u.balance()).toBe(100000 - 518);
     expect((await u.api("/v1/search", { query: "" })).status).toBe(400);
+    // 3 results asked: Desearch is sent 10, the caller gets 3.
+    const three = await (await u.api("/v1/search", { query: "x", count: 3 })).json();
+    expect(three.results).toHaveLength(3);
+    expect(three.terreno.cost_ngn).toBe("5.18");
+    // 12 asked: sent as 15 and billed as 15 ($0.0045 x 1500 x 1.15 = 776.25 -> 777 kobo).
+    const twelve = await (await u.api("/v1/search", { query: "x", count: 12 })).json();
+    expect(twelve.results).toHaveLength(12);
+    expect(twelve.terreno.cost_ngn).toBe("7.77");
+    expect((await u.api("/v1/search", { query: "x", count: 21 })).status).toBe(400);
   });
 
   it("runs 50 concurrent streams with no billing drift", async () => {

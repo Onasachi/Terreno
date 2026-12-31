@@ -347,13 +347,15 @@ export function registerApiRoutes(app: FastifyInstance, db: Db, cfg: Config) {
       return apiError(reply, 400, "invalid_request", "`query` is required.");
     }
     const count = body.count === undefined ? 10 : Number(body.count);
-    if (!Number.isInteger(count) || count < 1 || count > 50) {
-      return apiError(reply, 400, "invalid_request", "`count` must be an integer from 1 to 50.");
+    if (!Number.isInteger(count) || count < 1 || count > 20) {
+      return apiError(reply, 400, "invalid_request", "`count` must be an integer from 1 to 20.");
     }
+    // Desearch only accepts 10, 15 or 20 results. Ask for the next size up and trim.
+    const upstreamCount = Math.max(10, Math.ceil(count / 5) * 5);
     const rate = await currentRate(db);
     if (!rate) return apiError(reply, 503, "rate_unavailable", "No exchange rate has been loaded yet.");
 
-    const holdKobo = Math.max(1, musdToKobo(BigInt(searchListMusd(count)), rate));
+    const holdKobo = Math.max(1, musdToKobo(BigInt(searchListMusd(upstreamCount)), rate));
     const requestId = randomUUID();
     try {
       await placeHold(db, {
@@ -386,12 +388,12 @@ export function registerApiRoutes(app: FastifyInstance, db: Db, cfg: Config) {
       usageEstimated: false,
     };
     try {
-      const out = await desearchSearch(cfg, body.query, count, body.summary === true);
+      const out = await desearchSearch(cfg, body.query, upstreamCount, body.summary === true);
       const charge = out.costMusd === null ? holdKobo : Math.max(1, musdToKobo(BigInt(out.costMusd), rate));
       const charged = await settle(db, { ...base, chargeKobo: charge, latencyMs: Date.now() - started });
       reply.header("x-terreno-request-id", requestId).header("x-terreno-subnet", "desearch");
       return {
-        results: out.results,
+        results: out.results.slice(0, count),
         summary: out.summary,
         terreno: {
           request_id: requestId,

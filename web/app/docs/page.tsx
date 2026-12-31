@@ -85,7 +85,7 @@ for await (const chunk of stream) process.stdout.write(chunk.choices[0]?.delta?.
       <p>
         The response has <code>results</code> (each with <code>title</code>, <code>url</code>,{" "}
         <code>snippet</code>) and, when <code>summary</code> is true, a short answer with citations.{" "}
-        <code>count</code> can be 1 to 50.
+        <code>count</code> can be 1 to 20. Searches are billed in steps of 10, 15 or 20 results.
       </p>
 
       <h2>How billing works</h2>

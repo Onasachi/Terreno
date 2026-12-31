@@ -3,6 +3,7 @@ import type { Config } from "./config.ts";
 import type { Db } from "./db.ts";
 import { registerApiRoutes } from "./routes/api.ts";
 import { registerDashRoutes } from "./routes/dash.ts";
+import { registerMcpRoutes } from "./routes/mcp.ts";
 import { registerWebhookRoutes } from "./routes/webhooks.ts";
 
 export function buildApp(db: Db, cfg: Config, opts: { logger?: boolean } = {}): FastifyInstance {
@@ -20,6 +21,7 @@ export function buildApp(db: Db, cfg: Config, opts: { logger?: boolean } = {}): 
   registerApiRoutes(app, db, cfg);
   registerDashRoutes(app, db, cfg);
   registerWebhookRoutes(app, db, cfg);
+  registerMcpRoutes(app, db);
 
   app.setErrorHandler((err: Error & { statusCode?: number }, req, reply) => {
     const status = err.statusCode && err.statusCode < 500 ? err.statusCode : 500;

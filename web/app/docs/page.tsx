@@ -88,6 +88,31 @@ for await (const chunk of stream) process.stdout.write(chunk.choices[0]?.delta?.
         <code>count</code> can be 1 to 20. Searches are billed in steps of 10, 15 or 20 results.
       </p>
 
+      <h2>Use it from an AI agent (MCP)</h2>
+      <p>
+        Terreno is also a Model Context Protocol server, so an agent can chat, search and check its balance
+        from the same naira wallet. The endpoint is <code>{origin}/mcp</code> and it takes the same API key.
+      </p>
+      <h3>Claude Code</h3>
+      <pre>{`claude mcp add --transport http terreno ${origin}/mcp \\
+  --header "Authorization: Bearer trn_..."`}</pre>
+      <h3>Any client that reads a JSON config</h3>
+      <pre>{`{
+  "mcpServers": {
+    "terreno": {
+      "type": "http",
+      "url": "${origin}/mcp",
+      "headers": { "Authorization": "Bearer trn_..." }
+    }
+  }
+}`}</pre>
+      <p>
+        Tools: <code>terreno_chat</code>, <code>terreno_search</code>, <code>terreno_models</code>,{" "}
+        <code>terreno_balance</code> and <code>terreno_usage</code>. Chat and search cost the same as the
+        HTTP API and report their naira cost in every result. Give an agent its own key with a spend limit
+        so it cannot spend more than you intend.
+      </p>
+
       <h2>How billing works</h2>
       <ul>
         <li>

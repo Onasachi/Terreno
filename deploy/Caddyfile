@@ -1,7 +1,7 @@
 {$DOMAIN} {
-	# API, dashboard API and webhooks go straight to the gateway.
+	# API, dashboard API, webhooks and the MCP endpoint go straight to the gateway.
 	# flush_interval -1 passes streamed tokens through as they arrive.
-	@gateway path /v1/* /dash/* /webhooks/* /healthz
+	@gateway path /v1/* /dash/* /webhooks/* /mcp /healthz
 	handle @gateway {
 		reverse_proxy gateway:8787 {
 			flush_interval -1

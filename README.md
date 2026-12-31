@@ -44,6 +44,14 @@ With no keys at all the gateway still starts: it loads the live Chutes price lis
 
 Authenticate with `Authorization: Bearer trn_...`.
 
+## MCP server
+
+`POST /mcp` is a Model Context Protocol server (Streamable HTTP, stateless, JSON responses) that takes the same API key. Its tools, `terreno_chat`, `terreno_search`, `terreno_models`, `terreno_balance` and `terreno_usage`, run the same `/v1` routes internally, so an agent's calls are held, charged and limited exactly like HTTP calls and draw on the same wallet.
+
+```sh
+claude mcp add --transport http terreno https://<your domain>/mcp --header "Authorization: Bearer trn_..."
+```
+
 ## How a request is billed
 
 1. The key is hashed and looked up, with its wallet and spend limit.
@@ -93,12 +101,11 @@ The production compose file runs Postgres, the gateway, the web app and Caddy (a
 
 3. Check `https://<domain>/healthz` and `https://<domain>/v1/models`.
 
-If the server already runs a reverse proxy on ports 80 and 443, remove the `caddy` service and route `/v1/*`, `/dash/*`, `/webhooks/*` and `/healthz` to `gateway:8787` and everything else to `web:3100`. Turn response buffering off for `/v1/*` so streaming works.
+If the server already runs a reverse proxy on ports 80 and 443, remove the `caddy` service and route `/v1/*`, `/dash/*`, `/webhooks/*`, `/mcp` and `/healthz` to `gateway:8787` and everything else to `web:3100`. Turn response buffering off for `/v1/*` so streaming works.
 
 Update with `git pull && docker compose -f docker-compose.prod.yml --env-file .env up -d --build`. The schema is applied on boot.
 
 ## Not built yet
 
-- The MCP server (stretch goal).
 - Email verification and password reset.
 - A third inference subnet is not wired by name: the failover adapter takes any OpenAI-compatible endpoint through `FAILOVER_*`.

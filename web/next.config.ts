@@ -15,6 +15,7 @@ const config: NextConfig = {
       { source: "/v1/:path*", destination: `${gateway}/v1/:path*` },
       { source: "/dash/:path*", destination: `${gateway}/dash/:path*` },
       { source: "/webhooks/:path*", destination: `${gateway}/webhooks/:path*` },
+      { source: "/mcp", destination: `${gateway}/mcp` },
     ];
   },
 };

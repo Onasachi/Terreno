@@ -416,6 +416,60 @@ describe("gateway", () => {
     expect((await u.api("/v1/search", { query: "x", count: 21 })).status).toBe(400);
   });
 
+  it("serves MCP: agents call tools on the same wallet", async () => {
+    const u = await fundedUser("mcp@example.com", "1000.00");
+    const mcp = (body: unknown, key = u.key.key) =>
+      fetch(`${base}/mcp`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${key}`, "content-type": "application/json", accept: "application/json, text/event-stream" },
+        body: JSON.stringify(body),
+      });
+    const call = async (name: string, args: object = {}) =>
+      (await (await mcp({ jsonrpc: "2.0", id: 9, method: "tools/call", params: { name, arguments: args } })).json()).result;
+
+    expect((await mcp({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} }, "trn_wrong")).status).toBe(401);
+
+    const init = await (await mcp({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "t", version: "0" } } })).json();
+    expect(init.result).toMatchObject({ protocolVersion: "2025-03-26", serverInfo: { name: "terreno" }, capabilities: { tools: {} } });
+    // An unknown future version gets the newest one this server speaks.
+    const future = await (await mcp({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2099-01-01" } })).json();
+    expect(future.result.protocolVersion).toBe("2025-06-18");
+
+    expect((await mcp({ jsonrpc: "2.0", method: "notifications/initialized" })).status).toBe(202);
+
+    const list = await (await mcp({ jsonrpc: "2.0", id: 2, method: "tools/list" })).json();
+    expect(list.result.tools.map((t: any) => t.name)).toEqual(["terreno_chat", "terreno_search", "terreno_models", "terreno_balance", "terreno_usage"]);
+
+    const chat = await call("terreno_chat", { model: MODEL, prompt: "hi", system: "be brief" });
+    expect(chat.isError).toBe(false);
+    expect(chat.content[0].text).toContain("hello from chutes");
+    expect(chat.content[0].text).toContain("₦1.04 via chutes");
+    expect(chat.structuredContent).toMatchObject({ cost_ngn: "1.04", subnet: "chutes" });
+
+    const search = await call("terreno_search", { query: "lagos", count: 2 });
+    expect(search.structuredContent.results).toHaveLength(2);
+
+    const models = await call("terreno_models");
+    expect(models.structuredContent.models[0]).toMatchObject({ id: MODEL, input_ngn_per_million: "345.00" });
+
+    // Chat and search were charged to the same wallet the HTTP API uses.
+    expect(await u.balance()).toBe(100000 - 104 - 518);
+    const balance = await call("terreno_balance");
+    expect(balance.structuredContent.available).toBe("993.78");
+    const usage = await call("terreno_usage", { limit: 5 });
+    expect(usage.structuredContent.requests).toHaveLength(2);
+
+    // Failures come back as tool errors the agent can read, not protocol errors.
+    const bad = await call("terreno_chat", { model: "nope", prompt: "hi" });
+    expect(bad.isError).toBe(true);
+    expect(bad.content[0].text).toContain("Unknown model");
+    const unknown = await (await mcp({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "nope", arguments: {} } })).json();
+    expect(unknown.error.code).toBe(-32602);
+    const method = await (await mcp({ jsonrpc: "2.0", id: 4, method: "resources/list" })).json();
+    expect(method.error.code).toBe(-32601);
+    expect((await fetch(`${base}/mcp`)).status).toBe(405);
+  });
+
   it("runs 50 concurrent streams with no billing drift", async () => {
     const u = await fundedUser("load@example.com", "5000.00");
     const results = await Promise.all(

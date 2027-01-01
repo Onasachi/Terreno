@@ -1,5 +1,6 @@
 // Records the public-page scenes of the demo video from the live site with headless Chrome.
 // Usage: node capture.mjs            (writes clips/scene-*.mp4; needs Google Chrome and ffmpeg)
+//        THEME=light node capture.mjs   (the default is dark, to match screen recordings made in dark mode)
 import { spawn, execFileSync } from "node:child_process";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -25,7 +26,7 @@ const send = (method, params = {}) => new Promise((r) => { pending.set(++id, r);
 const js = async (e) => (await send("Runtime.evaluate", { expression: e, awaitPromise: true, returnByValue: true })).result?.value;
 await send("Page.enable"); await send("Runtime.enable");
 await send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 1, mobile: false });
-await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "light" }] });
+await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: process.env.THEME ?? "dark" }] });
 
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const grab = async (file) => writeFileSync(file, Buffer.from((await send("Page.captureScreenshot", { format: "jpeg", quality: 93 })).data, "base64"));

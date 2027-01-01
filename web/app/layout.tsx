@@ -1,36 +1,62 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/bricolage-grotesque";
+import "@fontsource-variable/jetbrains-mono";
 import "./globals.css";
+import { Logo } from "@/components/Logo";
+
+const description =
+  "An OpenAI-compatible API you pay for in naira by bank transfer. Every request is served by a Bittensor subnet.";
 
 export const metadata: Metadata = {
-  title: "Terreno — AI APIs billed in naira",
-  description:
-    "An OpenAI-compatible API you pay for in naira. Every request is served by a Bittensor subnet.",
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://terreno.world"),
+  title: { default: "Terreno — AI APIs, priced in naira", template: "%s — Terreno" },
+  description,
+  openGraph: { title: "Terreno — AI APIs, priced in naira", description, siteName: "Terreno", type: "website" },
+  twitter: { card: "summary_large_image", title: "Terreno — AI APIs, priced in naira", description },
+};
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f7f4ec" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a1410" },
+  ],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <body>
+        <a className="skip" href="#main">Skip to content</a>
         <header className="site">
           <div className="wrap">
-            <Link href="/" className="brand">
-              terreno<span>.</span>
+            <Link href="/" className="home" aria-label="Terreno home">
+              <Logo />
             </Link>
-            <nav className="site">
-              <Link href="/docs">Docs</Link>
-              <Link href="/#prices">Prices</Link>
-              <Link href="/dashboard">Dashboard</Link>
+            <nav className="site" aria-label="Main">
+              <Link className="link opt" href="/#prices">Prices</Link>
+              <Link className="link opt" href="/docs">Docs</Link>
+              <Link className="link" href="/dashboard">Dashboard</Link>
+              <Link className="btn small" href="/signup">Get an API key</Link>
             </nav>
           </div>
         </header>
-        <main>
-          <div className="wrap">{children}</div>
-        </main>
+        <main id="main">{children}</main>
         <footer className="site">
-          <div className="wrap">
-            Terreno routes requests to Bittensor subnets: Chutes (SN64) for inference and Desearch (SN22) for
-            search. Prices are in naira and include the exchange rate shown on every request.
+          <div className="wrap cols">
+            <div style={{ maxWidth: 420 }}>
+              <Logo size={24} />
+              <p style={{ margin: "12px 0 0" }}>
+                AI APIs, priced in naira. Inference by Chutes (Bittensor SN64), search by Desearch (SN22).
+              </p>
+            </div>
+            <div className="links">
+              <Link href="/docs">Quickstart</Link>
+              <Link href="/#prices">Prices</Link>
+              <Link href="/docs#mcp">MCP for agents</Link>
+              <Link href="/dashboard">Dashboard</Link>
+              <a href="https://github.com/Onasachi/Terreno">GitHub</a>
+            </div>
           </div>
         </footer>
       </body>

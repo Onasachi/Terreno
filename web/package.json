@@ -7,6 +7,9 @@
     "start": "next start -p 3100"
   },
   "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^6.0.3",
+    "@fontsource-variable/inter": "^6.0.2",
+    "@fontsource-variable/jetbrains-mono": "^6.0.2",
     "next": "latest",
     "react": "latest",
     "react-dom": "latest"

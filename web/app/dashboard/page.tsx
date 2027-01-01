@@ -1,6 +1,8 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { dash, naira } from "@/components/api";
+import Link from "next/link";
+import { Code, CopyButton } from "@/components/Copy";
+import { dash, exampleModel, naira, useCatalog } from "@/components/api";
 
 interface Me {
   email: string;
@@ -89,17 +91,58 @@ export default function Dashboard() {
     void load();
   }, [load]);
 
-  if (loadError) return <p className="error">Could not load your dashboard: {loadError}</p>;
-  if (!me) return <p className="muted">Loading…</p>;
+  // After a bank transfer, watch for the credit instead of asking the user to refresh.
+  const [waiting, setWaiting] = useState(false);
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("topup") !== "done") return;
+    window.history.replaceState(null, "", "/dashboard");
+    setWaiting(true);
+    let tries = 0;
+    let first: string | null = null;
+    const timer = setInterval(async () => {
+      tries += 1;
+      try {
+        const m = await dash<Me>("/me");
+        first ??= m.balance;
+        if (m.balance !== first || tries >= 30) {
+          clearInterval(timer);
+          setWaiting(false);
+          void load();
+        }
+      } catch {
+        /* keep trying */
+      }
+    }, 4000);
+    return () => clearInterval(timer);
+  }, [load]);
 
-  const maxCost = Math.max(1, ...usage.by_subnet.map((s) => Number(s.cost_ngn)));
-  const returned = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("topup");
+  if (loadError) {
+    return (
+      <div className="panel" role="alert">
+        <h3>Your dashboard could not load</h3>
+        <p className="muted">{loadError}</p>
+        <button className="btn small" onClick={() => void load()}>Try again</button>
+      </div>
+    );
+  }
+  if (!me) return <p className="muted"><span className="spinner" /> Loading your dashboard…</p>;
+
+  const totalCost = usage.by_subnet.reduce((n, s) => n + Number(s.cost_ngn), 0) || 1;
+  const liveKeys = keys.filter((k) => !k.revoked);
+  const funded = Number(me.balance) > 0 || topups.some((t) => t.status === "succeeded");
+  const steps = [
+    { done: funded, text: "Top up your wallet", href: "#wallet" },
+    { done: liveKeys.length > 0, text: "Create an API key", href: "#keys" },
+    { done: usage.requests.length > 0, text: "Make your first request", href: "/docs#request" },
+  ];
+  const doneCount = steps.filter((s) => s.done).length;
+  const low = funded && Number(me.available) < 50;
 
   return (
-    <div className="grid" style={{ gap: 20 }}>
-      <div className="row" style={{ justifyContent: "space-between" }}>
+    <div>
+      <div className="pagehead">
         <div>
-          <h2 style={{ margin: 0 }}>Dashboard</h2>
+          <h1>Dashboard</h1>
           <span className="muted small">{me.email}</span>
         </div>
         <button
@@ -113,118 +156,179 @@ export default function Dashboard() {
         </button>
       </div>
 
-      {returned === "done" && (
-        <p className="panel small" role="status">
-          Thanks. Your balance updates as soon as the bank confirms the transfer, usually within a minute.{" "}
-          <a href="/dashboard">Refresh</a>
-        </p>
-      )}
+      <nav className="subnav" aria-label="Dashboard sections">
+        <a href="#wallet">Wallet</a>
+        <a href="#keys">API keys</a>
+        <a href="#agents">AI agents</a>
+        <a href="#usage">Usage</a>
+        <a href="#requests">Requests</a>
+        <a href="#topups">Top-ups</a>
+      </nav>
 
-      <div className="grid two">
-        <section className="panel">
-          <h3>Balance</h3>
-          <div className="stat">{naira(me.available)}</div>
-          {me.held !== "0.00" && <p className="muted small">{naira(me.held)} more is reserved by requests in progress.</p>}
-          {me.rate && (
-            <p className="muted small" style={{ marginBottom: 0 }}>
-              Rate: ₦{Number(me.rate.usd_ngn).toLocaleString("en-NG")} per US dollar, refreshed {when(me.rate.fetched_at)}.
-            </p>
+      <div className="grid" style={{ gap: 20 }}>
+        {waiting && (
+          <p className="notice" role="status" style={{ margin: 0 }}>
+            <span className="spinner" /> Waiting for the bank to confirm your transfer. Your balance will update here, usually within a minute.
+          </p>
+        )}
+        {low && !waiting && (
+          <p className="notice warn" role="status" style={{ margin: 0 }}>
+            Your balance is low. Requests are refused once it cannot cover their highest possible cost. <a href="#wallet">Top up</a>
+          </p>
+        )}
+
+        {doneCount < steps.length && (
+          <section className="panel">
+            <div className="row between">
+              <h3 style={{ margin: 0 }}>Get started</h3>
+              <span className="muted small">{doneCount} of {steps.length} done</span>
+            </div>
+            <div className="progress"><div style={{ width: `${(doneCount / steps.length) * 100}%` }} /></div>
+            <ol className="checklist">
+              {steps.map((s) => (
+                <li key={s.text} className={s.done ? "done" : ""}>
+                  <span className="dot" aria-hidden="true">{s.done ? "✓" : ""}</span>
+                  <span className="t">{s.done ? s.text : <a href={s.href}>{s.text}</a>}</span>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+
+        <div className="grid two" id="wallet">
+          <section className="panel">
+            <h3>Balance</h3>
+            <div className="stat">{naira(me.available)}</div>
+            {me.held !== "0.00" && <p className="muted small" style={{ margin: "8px 0 0" }}>{naira(me.held)} more is reserved by requests in progress.</p>}
+            {me.rate && (
+              <p className="muted small" style={{ margin: "14px 0 0" }}>
+                ₦{Number(me.rate.usd_ngn).toLocaleString("en-NG")} per US dollar, refreshed {when(me.rate.fetched_at)}.
+              </p>
+            )}
+          </section>
+          <TopUpPanel me={me} deposit={deposit} onChange={load} />
+        </div>
+
+        <KeysPanel keys={keys} onChange={load} />
+        <AgentPanel />
+
+        <section className="panel" id="usage">
+          <h3>Usage by subnet, last 30 days</h3>
+          {usage.by_subnet.length === 0 ? (
+            <p className="empty">No requests yet. The <Link href="/docs#request">quickstart</Link> shows a first call.</p>
+          ) : (
+            <div className="tablewrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Subnet</th><th style={{ width: "30%" }}>Share of spend</th><th className="num">Spend</th>
+                    <th className="num">Requests</th><th className="num">Failovers</th>
+                    <th className="num">Tokens in / out</th><th className="num">Avg latency</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {usage.by_subnet.map((s) => (
+                    <tr key={s.subnet}>
+                      <td>{s.subnet}</td>
+                      <td><div className="bar" style={{ width: `${(Number(s.cost_ngn) / totalCost) * 100}%` }} /></td>
+                      <td className="num">{naira(s.cost_ngn)}</td>
+                      <td className="num">{s.requests}</td>
+                      <td className="num">{s.failovers}</td>
+                      <td className="num">{Number(s.tokens_in).toLocaleString()} / {Number(s.tokens_out).toLocaleString()}</td>
+                      <td className="num">{s.avg_latency_ms} ms</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </section>
-        <TopUpPanel me={me} deposit={deposit} onChange={load} />
+
+        <section className="panel" id="requests">
+          <div className="row between" style={{ marginBottom: 12 }}>
+            <h3 style={{ margin: 0 }}>Recent requests</h3>
+            <button type="button" className="btn ghost small" onClick={() => void load()}>Refresh</button>
+          </div>
+          {usage.requests.length === 0 ? (
+            <p className="empty">Nothing yet. Requests appear here as soon as you make one.</p>
+          ) : (
+            <div className="tablewrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Time</th><th>Endpoint</th><th>Model</th><th>Subnet</th><th>Status</th>
+                    <th className="num">Tokens in / out</th><th className="num">Cost</th><th className="num">Latency</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {usage.requests.map((r) => (
+                    <tr key={r.id} title={r.error ?? undefined}>
+                      <td>{when(r.created_at)}</td>
+                      <td>{r.endpoint}</td>
+                      <td>{r.model ? <code>{r.model}</code> : "—"}</td>
+                      <td>{r.subnet ?? "—"}{r.failed_over && <> <span className="tag">failover</span></>}</td>
+                      <td><span className={`tag ${r.status === "settled" ? "ok" : r.status === "failed" ? "bad" : ""}`}>{r.status === "settled" ? "charged" : r.status === "failed" ? "not charged" : "running"}</span></td>
+                      <td className="num">{r.tokens_in ?? "—"} / {r.tokens_out ?? "—"}</td>
+                      <td className="num">{naira(r.cost_ngn)}</td>
+                      <td className="num">{r.latency_ms == null ? "—" : `${r.latency_ms} ms`}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        <section className="panel" id="topups">
+          <h3>Top-ups</h3>
+          {topups.length === 0 ? (
+            <p className="empty">No top-ups yet.</p>
+          ) : (
+            <div className="tablewrap">
+              <table>
+                <thead><tr><th>Time</th><th>Method</th><th>Status</th><th className="num">Requested</th><th className="num">Credited</th><th /></tr></thead>
+                <tbody>
+                  {topups.map((t) => (
+                    <tr key={t.id}>
+                      <td>{when(t.created_at)}</td>
+                      <td>{t.method === "bachs" ? "Bank transfer" : `Stablecoin${t.token ? ` (${t.token})` : ""}`}</td>
+                      <td><span className={`tag ${t.status === "succeeded" ? "ok" : ""}`}>{t.status === "succeeded" ? "credited" : t.status === "pending" ? "awaiting payment" : "expired"}</span></td>
+                      <td className="num">{naira(t.requested)}</td>
+                      <td className="num">{naira(t.credited)}</td>
+                      <td>{t.status === "pending" && t.checkout_url && <a href={t.checkout_url}>Finish paying</a>}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
       </div>
-
-      <KeysPanel keys={keys} onChange={load} />
-
-      <section className="panel">
-        <h3>Usage by subnet, last 30 days</h3>
-        {usage.by_subnet.length === 0 ? (
-          <p className="muted small" style={{ margin: 0 }}>No requests yet. The <a href="/docs">quickstart</a> shows a first call.</p>
-        ) : (
-          <div className="tablewrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Subnet</th><th style={{ width: "30%" }}>Share of spend</th><th className="num">Spend</th>
-                  <th className="num">Requests</th><th className="num">Failovers</th>
-                  <th className="num">Tokens in / out</th><th className="num">Avg latency</th>
-                </tr>
-              </thead>
-              <tbody>
-                {usage.by_subnet.map((s) => (
-                  <tr key={s.subnet}>
-                    <td>{s.subnet}</td>
-                    <td><div className="bar" style={{ width: `${(Number(s.cost_ngn) / maxCost) * 100}%` }} /></td>
-                    <td className="num">{naira(s.cost_ngn)}</td>
-                    <td className="num">{s.requests}</td>
-                    <td className="num">{s.failovers}</td>
-                    <td className="num">{Number(s.tokens_in).toLocaleString()} / {Number(s.tokens_out).toLocaleString()}</td>
-                    <td className="num">{s.avg_latency_ms} ms</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-
-      <section className="panel">
-        <h3>Recent requests</h3>
-        {usage.requests.length === 0 ? (
-          <p className="muted small" style={{ margin: 0 }}>Nothing yet.</p>
-        ) : (
-          <div className="tablewrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Time</th><th>Endpoint</th><th>Model</th><th>Subnet</th><th>Status</th>
-                  <th className="num">Tokens in / out</th><th className="num">Cost</th><th className="num">Latency</th>
-                </tr>
-              </thead>
-              <tbody>
-                {usage.requests.map((r) => (
-                  <tr key={r.id} title={r.error ?? undefined}>
-                    <td>{when(r.created_at)}</td>
-                    <td>{r.endpoint}</td>
-                    <td>{r.model ?? "—"}</td>
-                    <td>{r.subnet ?? "—"}{r.failed_over && <> <span className="tag">failover</span></>}</td>
-                    <td><span className={`tag ${r.status === "settled" ? "ok" : r.status === "failed" ? "bad" : ""}`}>{r.status === "settled" ? "charged" : r.status === "failed" ? "not charged" : "running"}</span></td>
-                    <td className="num">{r.tokens_in ?? "—"} / {r.tokens_out ?? "—"}</td>
-                    <td className="num">{naira(r.cost_ngn)}</td>
-                    <td className="num">{r.latency_ms == null ? "—" : `${r.latency_ms} ms`}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-
-      <section className="panel">
-        <h3>Top-ups</h3>
-        {topups.length === 0 ? (
-          <p className="muted small" style={{ margin: 0 }}>No top-ups yet.</p>
-        ) : (
-          <div className="tablewrap">
-            <table>
-              <thead><tr><th>Time</th><th>Method</th><th>Status</th><th className="num">Requested</th><th className="num">Credited</th><th /></tr></thead>
-              <tbody>
-                {topups.map((t) => (
-                  <tr key={t.id}>
-                    <td>{when(t.created_at)}</td>
-                    <td>{t.method === "bachs" ? "Bank transfer" : `Stablecoin${t.token ? ` (${t.token})` : ""}`}</td>
-                    <td><span className={`tag ${t.status === "succeeded" ? "ok" : ""}`}>{t.status === "succeeded" ? "credited" : t.status === "pending" ? "awaiting payment" : "expired"}</span></td>
-                    <td className="num">{naira(t.requested)}</td>
-                    <td className="num">{naira(t.credited)}</td>
-                    <td>{t.checkout_url && <a href={t.checkout_url}>Finish paying</a>}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
     </div>
+  );
+}
+
+/** How to connect an AI agent over MCP. */
+function AgentPanel() {
+  const [origin, setOrigin] = useState("https://terreno.world");
+  useEffect(() => setOrigin(window.location.origin), []);
+  const url = `${origin}/mcp`;
+  return (
+    <section className="panel" id="agents">
+      <h3>Connect an AI agent</h3>
+      <p className="muted small">
+        Terreno is also an MCP server. Add this address to Claude or any MCP client and your agent can chat, search and
+        check its balance from this wallet.
+      </p>
+      <div className="row" style={{ gap: 8 }}>
+        <code className="keybox" style={{ flex: "1 1 260px", padding: "9px 12px" }}>{url}</code>
+        <CopyButton text={url} label="Copy address" className="light" />
+      </div>
+      <p className="muted small" style={{ margin: "12px 0 0" }}>
+        Sign in with an API key, sent as <code>Authorization: Bearer</code>. Create a separate key for the agent and give it
+        a spend limit. <Link href="/docs#mcp">Step-by-step guide</Link>
+      </p>
+    </section>
   );
 }
 
@@ -265,6 +369,15 @@ function TopUpPanel({ me, deposit, onChange }: { me: Me; deposit: Deposit | null
       <h3>Top up</h3>
       {me.topups.naira ? (
         <form className="row" onSubmit={topUp} style={{ alignItems: "flex-end" }}>
+          <div style={{ flex: "1 1 100%" }}>
+            <div className="chips" role="group" aria-label="Quick amounts">
+              {["1000", "2000", "5000", "10000"].map((v) => (
+                <button type="button" key={v} className={`chip ${amount === v ? "on" : ""}`} aria-pressed={amount === v} onClick={() => setAmount(v)}>
+                  ₦{Number(v).toLocaleString("en-NG")}
+                </button>
+              ))}
+            </div>
+          </div>
           <div style={{ flex: "1 1 140px" }}>
             <label htmlFor="amount">Amount in naira (from ₦100)</label>
             <input id="amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} required />
@@ -274,7 +387,7 @@ function TopUpPanel({ me, deposit, onChange }: { me: Me; deposit: Deposit | null
       ) : (
         <p className="muted small">Bank-transfer top-ups are not switched on for this deployment yet.</p>
       )}
-      <p className="muted small" style={{ margin: "10px 0 0" }}>You are credited the full amount you transfer.</p>
+      <p className="muted small" style={{ margin: "12px 0 0" }}>You are credited the full amount you transfer. The next screen shows the account to pay.</p>
 
       {deposit?.treasury && (
         <details style={{ marginTop: 14 }}>
@@ -310,48 +423,36 @@ function KeysPanel({ keys, onChange }: { keys: Key[]; onChange: () => void }) {
   const [label, setLabel] = useState("");
   const [limit, setLimit] = useState("");
   const [fresh, setFresh] = useState("");
-  const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
+  const [editing, setEditing] = useState<{ id: number; value: string } | null>(null);
+  const [revoking, setRevoking] = useState<number | null>(null);
+  const { data } = useCatalog();
+  const [origin, setOrigin] = useState("https://terreno.world");
+  useEffect(() => setOrigin(window.location.origin), []);
+
+  async function run(fn: () => Promise<unknown>) {
+    setError("");
+    try {
+      await fn();
+      onChange();
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
 
   async function create(e: React.FormEvent) {
     e.preventDefault();
-    setError("");
-    try {
+    await run(async () => {
       const k = await dash<{ key: string }>("/keys", "POST", { label, spend_limit: limit || null });
       setFresh(k.key);
-      setCopied(false);
       setLabel("");
       setLimit("");
-      onChange();
-    } catch (err) {
-      setError((err as Error).message);
-    }
-  }
-
-  async function setKeyLimit(k: Key) {
-    const v = window.prompt("Spend limit in naira. Leave empty for no limit.", k.spend_limit ?? "");
-    if (v === null) return;
-    try {
-      await dash(`/keys/${k.id}`, "PATCH", { spend_limit: v.trim() || null });
-      onChange();
-    } catch (err) {
-      setError((err as Error).message);
-    }
-  }
-
-  async function revoke(k: Key) {
-    if (!window.confirm(`Revoke the key ${k.prefix}…? Requests using it will stop working at once.`)) return;
-    try {
-      await dash(`/keys/${k.id}`, "DELETE");
-      onChange();
-    } catch (err) {
-      setError((err as Error).message);
-    }
+    });
   }
 
   const live = keys.filter((k) => !k.revoked);
   return (
-    <section className="panel">
+    <section className="panel" id="keys">
       <h3>API keys</h3>
       <form className="row" onSubmit={create} style={{ alignItems: "flex-end" }}>
         <div style={{ flex: "2 1 160px" }}>
@@ -364,21 +465,27 @@ function KeysPanel({ keys, onChange }: { keys: Key[]; onChange: () => void }) {
         </div>
         <button className="btn">Create key</button>
       </form>
-      {error && <p className="error small" role="alert">{error}</p>}
+      {error && <p className="error small" role="alert" style={{ margin: "10px 0 0" }}>{error}</p>}
       {fresh && (
-        <div style={{ marginTop: 14 }}>
-          <p className="small" style={{ marginBottom: 6 }}>Copy your key now. It will not be shown again.</p>
-          <div className="keybox">{fresh}</div>
-          <button
-            type="button" className="btn small ghost" style={{ marginTop: 8 }}
-            onClick={async () => { await navigator.clipboard.writeText(fresh); setCopied(true); }}
-          >
-            {copied ? "Copied" : "Copy key"}
-          </button>
+        <div style={{ marginTop: 18 }} role="status">
+          <p className="small" style={{ marginBottom: 8 }}><b>Copy your key now.</b> It will not be shown again.</p>
+          <div className="row" style={{ gap: 8 }}>
+            <div className="keybox" style={{ flex: "1 1 260px" }}>{fresh}</div>
+            <CopyButton text={fresh} label="Copy key" className="light" />
+          </div>
+          <p className="small muted" style={{ margin: "16px 0 8px" }}>Try it. This request costs about one kobo:</p>
+          <Code title="Terminal">{`curl ${origin}/v1/chat/completions \\
+  -H "Authorization: Bearer ${fresh}" \\
+  -H "Content-Type: application/json" \\
+  -d '{"model": "${data ? exampleModel(data.models) : "MODEL_ID"}", "max_tokens": 40,
+       "messages": [{"role": "user", "content": "Say hello from Terreno"}]}'`}</Code>
+          <button type="button" className="btn ghost small" onClick={() => setFresh("")}>I have saved it</button>
         </div>
       )}
-      {live.length > 0 && (
-        <div className="tablewrap" style={{ marginTop: 14 }}>
+      {live.length === 0 && !fresh ? (
+        <p className="empty" style={{ paddingBottom: 6 }}>No keys yet. Create one above to make requests.</p>
+      ) : live.length > 0 && (
+        <div className="tablewrap" style={{ marginTop: 16 }}>
           <table>
             <thead><tr><th>Name</th><th>Key</th><th className="num">Spent</th><th className="num">Limit</th><th>Last used</th><th /></tr></thead>
             <tbody>
@@ -387,13 +494,37 @@ function KeysPanel({ keys, onChange }: { keys: Key[]; onChange: () => void }) {
                   <td>{k.label || "—"}</td>
                   <td><code>{k.prefix}…</code></td>
                   <td className="num">{naira(k.spent)}</td>
-                  <td className="num">{k.spend_limit ? naira(k.spend_limit) : "None"}</td>
+                  <td className="num">
+                    {editing?.id === k.id ? (
+                      <form
+                        className="inline-edit" style={{ justifyContent: "flex-end" }}
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          const v = editing.value.trim();
+                          setEditing(null);
+                          void run(() => dash(`/keys/${k.id}`, "PATCH", { spend_limit: v || null }));
+                        }}
+                      >
+                        <input autoFocus inputMode="decimal" placeholder="No limit" aria-label={`Spend limit for ${k.label || k.prefix}`} value={editing.value} onChange={(e) => setEditing({ id: k.id, value: e.target.value })} />
+                        <button className="btn small">Save</button>
+                        <button type="button" className="btn small ghost" onClick={() => setEditing(null)}>Cancel</button>
+                      </form>
+                    ) : k.spend_limit ? naira(k.spend_limit) : "None"}
+                  </td>
                   <td>{k.last_used_at ? when(k.last_used_at) : "Never"}</td>
                   <td>
-                    <div className="row" style={{ gap: 6, flexWrap: "nowrap" }}>
-                      <button type="button" className="btn small ghost" onClick={() => setKeyLimit(k)}>Set limit</button>
-                      <button type="button" className="btn small danger" onClick={() => revoke(k)}>Revoke</button>
-                    </div>
+                    {revoking === k.id ? (
+                      <div className="inline-edit">
+                        <span className="small">Stop this key at once?</span>
+                        <button type="button" className="btn small danger" onClick={() => { setRevoking(null); void run(() => dash(`/keys/${k.id}`, "DELETE")); }}>Yes, revoke</button>
+                        <button type="button" className="btn small ghost" onClick={() => setRevoking(null)}>Keep</button>
+                      </div>
+                    ) : (
+                      <div className="inline-edit">
+                        <button type="button" className="btn small ghost" onClick={() => setEditing({ id: k.id, value: k.spend_limit ?? "" })}>Set limit</button>
+                        <button type="button" className="btn small danger" onClick={() => setRevoking(k.id)}>Revoke</button>
+                      </div>
+                    )}
                   </td>
                 </tr>
               ))}

@@ -1,5 +1,9 @@
 import { AuthForm } from "@/components/AuthForm";
-export const metadata = { title: "Create an account — Terreno" };
+export const metadata = { title: "Create an account" };
 export default function Page() {
-  return <AuthForm mode="signup" />;
+  return (
+    <div style={{ paddingTop: 48 }}>
+      <AuthForm mode="signup" />
+    </div>
+  );
 }

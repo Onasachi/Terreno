@@ -91,29 +91,37 @@ export default function Dashboard() {
     void load();
   }, [load]);
 
-  // After a bank transfer, watch for the credit instead of asking the user to refresh.
-  const [waiting, setWaiting] = useState(false);
+  // After a bank transfer, watch the newest top-up until it is credited, instead of asking for a refresh.
+  const [waiting, setWaiting] = useState<"no" | "yes" | "slow">("no");
+  const [credited, setCredited] = useState("");
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("topup") !== "done") return;
     window.history.replaceState(null, "", "/dashboard");
-    setWaiting(true);
+    setWaiting("yes");
     let tries = 0;
-    let first: string | null = null;
-    const timer = setInterval(async () => {
+    let timer: ReturnType<typeof setTimeout>;
+    const check = async () => {
       tries += 1;
       try {
-        const m = await dash<Me>("/me");
-        first ??= m.balance;
-        if (m.balance !== first || tries >= 30) {
-          clearInterval(timer);
-          setWaiting(false);
+        const newest = (await dash<{ data: TopUp[] }>("/topups")).data.find((t) => t.method === "bachs");
+        if (newest && newest.status !== "pending") {
+          setWaiting("no");
+          if (newest.status === "succeeded") setCredited(newest.credited ?? "");
           void load();
+          return;
         }
       } catch {
         /* keep trying */
       }
-    }, 4000);
-    return () => clearInterval(timer);
+      if (tries >= 45) {
+        setWaiting("slow");
+        void load();
+        return;
+      }
+      timer = setTimeout(check, 4000);
+    };
+    void check();
+    return () => clearTimeout(timer);
   }, [load]);
 
   if (loadError) {
@@ -166,12 +174,22 @@ export default function Dashboard() {
       </nav>
 
       <div className="grid" style={{ gap: 20 }}>
-        {waiting && (
+        {waiting === "yes" && (
           <p className="notice" role="status" style={{ margin: 0 }}>
             <span className="spinner" /> Waiting for the bank to confirm your transfer. Your balance will update here, usually within a minute.
           </p>
         )}
-        {low && !waiting && (
+        {waiting === "slow" && (
+          <p className="notice warn" role="status" style={{ margin: 0 }}>
+            The bank has not confirmed your transfer yet. It will be credited as soon as it does, and will show under <a href="#topups">Top-ups</a>.
+          </p>
+        )}
+        {credited && (
+          <p className="notice" role="status" style={{ margin: 0 }}>
+            <b>{naira(credited)} added to your wallet.</b> Thank you.
+          </p>
+        )}
+        {low && waiting === "no" && (
           <p className="notice warn" role="status" style={{ margin: 0 }}>
             Your balance is low. Requests are refused once it cannot cover their highest possible cost. <a href="#wallet">Top up</a>
           </p>

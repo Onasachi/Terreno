@@ -19,7 +19,7 @@ ELEVENLABS_API_KEY=... node tts.mjs          # all nine scenes → narration/01.
 ELEVENLABS_API_KEY=... node tts.mjs 05 08    # only these scenes
 ```
 
-The default voice is "George" from ElevenLabs' default voices; set `VOICE_ID` for another. The key only needs the text-to-speech permission.
+The default voice is "John - Authoritative Nigerian Explainer" from the ElevenLabs voice library; set `VOICE_ID` for another. The key only needs the text-to-speech permission.
 
 ## 2. Your recordings
 
@@ -27,7 +27,7 @@ Save each into `recordings/` with the name shown. Record the screen at full size
 
 | File | What to record | Aim for |
 | --- | --- | --- |
-| `03-topup.mov` | Sign up, land on the dashboard, pick ₦1,000, pay by bank transfer, come back and see "added to your wallet" | Under 40 seconds; cut the wait for the bank |
+| `03-topup.mov` | Sign up, land on the dashboard, enter ₦100, pay by bank transfer, come back and see "added to your wallet" | Under 40 seconds; cut the wait for the bank |
 | `04-key.mov` | Create a key with a ₦500 limit; the key and the test command appear | About 10 seconds |
 | `05-code.mov` | An editor or terminal with the Python example, run it, show the reply and the `terreno` receipt | About 20 seconds; font 18pt or larger |
 | `06-search.mov` | Run the search command, then the dashboard's "Usage by subnet" and "Recent requests" | About 20 seconds |

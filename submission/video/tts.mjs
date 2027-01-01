@@ -5,7 +5,7 @@ import { join } from "node:path";
 const dir = new URL("./narration/", import.meta.url).pathname;
 const key = process.env.ELEVENLABS_API_KEY;
 if (!key) { console.error("Set ELEVENLABS_API_KEY"); process.exit(1); }
-const voice = process.env.VOICE_ID ?? "JBFqnCBsd6RMkjVDRZzb"; // "George", a warm narrator from the default voices
+const voice = process.env.VOICE_ID ?? "1qi4kxTS7w8scQffJRCv"; // "John - Authoritative Nigerian Explainer", from the voice library
 const model = process.env.MODEL_ID ?? "eleven_multilingual_v2";
 const only = process.argv.slice(2);
 const files = readdirSync(dir).filter((f) => /^\d\d\.txt$/.test(f)).sort();

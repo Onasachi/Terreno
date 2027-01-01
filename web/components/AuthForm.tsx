@@ -60,7 +60,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         </div>
         <div className="side">
           <Contours />
-          <h2>AI APIs, priced in naira.</h2>
+          <h2>AI, priced in <em>naira</em>.</h2>
           <ul>
             <li>Top up by bank transfer from ₦100</li>
             <li>Works with the OpenAI SDKs</li>

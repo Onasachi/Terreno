@@ -405,7 +405,7 @@ function TopUpPanel({ me, deposit, onChange }: { me: Me; deposit: Deposit | null
       ) : (
         <p className="muted small">Bank-transfer top-ups are not switched on for this deployment yet.</p>
       )}
-      <p className="muted small" style={{ margin: "12px 0 0" }}>You are credited the full amount you transfer. The next screen shows the account to pay.</p>
+      {me.topups.naira && <p className="muted small" style={{ margin: "12px 0 0" }}>You are credited the full amount you transfer. The next screen shows the account to pay.</p>}
 
       {deposit?.treasury && (
         <details style={{ marginTop: 14 }}>

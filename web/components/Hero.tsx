@@ -63,15 +63,16 @@ const reply = await client.chat.completions.create({
     },
   ];
   return (
-    <div>
+    <div className="stage">
       <CodeTabs tabs={tabs} />
-      <div className="code" style={{ marginTop: -14 }}>
-        <div className="receipt" style={{ borderTop: 0, marginTop: 0 }} aria-label="Every response carries a naira receipt">
-          <span>&quot;terreno&quot;:</span>
-          <span>cost_ngn <b>&quot;0.01&quot;</b></span>
-          <span>subnet <b>&quot;chutes&quot;</b></span>
-          <span>usd_ngn <b>&quot;{rate}&quot;</b></span>
-        </div>
+      <div className="slip" role="img" aria-label="Every response carries a receipt in naira">
+        <div className="t">Receipt <small>chat.completions</small></div>
+        <dl>
+          <dt>Subnet</dt><dd>Chutes · SN64</dd>
+          <dt>Tokens</dt><dd>9 in / 40 out</dd>
+          <dt>Rate</dt><dd>₦{rate === "…" ? "…" : Number(rate).toLocaleString("en-NG")} / $1</dd>
+        </dl>
+        <div className="total"><span>You paid</span><b>₦0.01</b></div>
       </div>
     </div>
   );

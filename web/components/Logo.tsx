@@ -1,15 +1,15 @@
 /** The Terreno mark: a T standing on its ground point. */
-export function Mark({ size = 28 }: { size?: number }) {
+export function Mark({ size = 30 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-      <rect width="32" height="32" rx="8" fill="var(--mark-bg)" />
-      <path d="M7 8.5h14.5v4.6h-5v11.4h-4.6V13.1H7z" fill="var(--mark-ink)" />
-      <circle cx="22.6" cy="22.1" r="2.6" fill="var(--clay)" />
+      <circle cx="16" cy="16" r="16" fill="var(--mark-bg)" />
+      <path d="M8.2 9.4h13.2v3.5h-4.85v10.7h-3.5V12.9H8.2z" fill="var(--mark-ink)" />
+      <circle cx="22.2" cy="21.7" r="2.3" fill="var(--clay)" />
     </svg>
   );
 }
 
-export function Logo({ size = 28 }: { size?: number }) {
+export function Logo({ size = 30 }: { size?: number }) {
   return (
     <span className="logo">
       <Mark size={size} />

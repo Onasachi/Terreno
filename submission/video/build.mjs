@@ -79,10 +79,13 @@ if (music) {
   inputs.push("-stream_loop", "-1", "-i", music);
   const level = process.env.MUSIC_LEVEL ?? "0.4";
   // A track a little shorter than the video is slowed slightly to end with it; a much shorter one loops.
-  const fit = dur(music) / total0;
+  // The track's real end is where its trailing silence begins.
+  const log = execFileSync("ffmpeg", ["-hide_banner", "-i", music, "-af", "silencedetect=noise=-45dB:d=0.8", "-vn", "-f", "null", "-"], { stdio: ["ignore", "ignore", "pipe"] }).toString();
+  const quiet = [...log.matchAll(/silence_start: ([\d.]+)/g)].map((m) => Number(m[1])).filter((t) => t > dur(music) * 0.7);
+  const fit = (quiet.length ? quiet[quiet.length - 1] : dur(music)) / total0;
   const tempo = fit < 1 && fit >= 0.88 ? `atempo=${(fit - 0.002).toFixed(4)},` : "";
   graph.push(`[${a}]asplit=2[voice][key]`,
-    `[${parts.length}:a]aformat=sample_rates=48000:channel_layouts=stereo,${tempo}atrim=0:${total0.toFixed(2)},volume=${level},afade=t=in:st=0:d=1.5,afade=t=out:st=${(total0 - 2.5).toFixed(2)}:d=2.5[bed]`,
+    `[${parts.length}:a]aformat=sample_rates=48000:channel_layouts=stereo,${tempo}atrim=0:${total0.toFixed(2)},volume=${level},afade=t=in:st=0:d=1.5,afade=t=out:st=${(total0 - 1.5).toFixed(2)}:d=1.5[bed]`,
     `[bed][key]sidechaincompress=threshold=0.03:ratio=4:attack=40:release=600[ducked]`,
     `[voice][ducked]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[mixed]`);
   a = "mixed";

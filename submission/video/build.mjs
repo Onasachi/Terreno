@@ -7,7 +7,7 @@
 // a longer recording is sped up (at most 3x, then trimmed), a shorter one holds its last frame.
 // Every scene gets a slow camera move and a caption, and scenes crossfade into each other.
 // If music/bed.mp3 exists it plays underneath, lowered while the voice speaks (MUSIC_LEVEL sets its volume, default 0.4).
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -80,7 +80,7 @@ if (music) {
   const level = process.env.MUSIC_LEVEL ?? "0.4";
   // A track a little shorter than the video is slowed slightly to end with it; a much shorter one loops.
   // The track's real end is where its trailing silence begins.
-  const log = execFileSync("ffmpeg", ["-hide_banner", "-i", music, "-af", "silencedetect=noise=-45dB:d=0.8", "-vn", "-f", "null", "-"], { stdio: ["ignore", "ignore", "pipe"] }).toString();
+  const log = String(spawnSync("ffmpeg", ["-hide_banner", "-i", music, "-af", "silencedetect=noise=-45dB:d=0.8", "-vn", "-f", "null", "-"]).stderr);
   const quiet = [...log.matchAll(/silence_start: ([\d.]+)/g)].map((m) => Number(m[1])).filter((t) => t > dur(music) * 0.7);
   const fit = (quiet.length ? quiet[quiet.length - 1] : dur(music)) / total0;
   const tempo = fit < 1 && fit >= 0.88 ? `atempo=${(fit - 0.002).toFixed(4)},` : "";

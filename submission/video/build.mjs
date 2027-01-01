@@ -6,6 +6,7 @@
 // so a draft can be built before every recording exists. Each scene lasts as long as its narration:
 // a longer recording is sped up (at most 3x, then trimmed), a shorter one holds its last frame.
 // Every scene gets a slow camera move and a caption, and scenes crossfade into each other.
+// If music/bed.mp3 exists it plays underneath, lowered while the voice speaks (MUSIC_LEVEL sets its volume, default 0.4).
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -72,6 +73,20 @@ for (let i = 1; i < parts.length; i++) {
 const total0 = at + parts[parts.length - 1].length;
 graph.push(`[${v}]fade=t=in:st=0:d=0.5,fade=t=out:st=${(total0 - 0.7).toFixed(2)}:d=0.7,format=yuv420p[vout]`);
 const final = join(out, "terreno-demo.mp4");
+// Background music (music/bed.mp3, .wav or .m4a), looped if short, ducked under the voice and faded at both ends.
+const music = find("music", /^bed\.(mp3|wav|m4a)$/i);
+if (music) {
+  inputs.push("-stream_loop", "-1", "-i", music);
+  const level = process.env.MUSIC_LEVEL ?? "0.4";
+  // A track a little shorter than the video is slowed slightly to end with it; a much shorter one loops.
+  const fit = dur(music) / total0;
+  const tempo = fit < 1 && fit >= 0.88 ? `atempo=${(fit - 0.002).toFixed(4)},` : "";
+  graph.push(`[${a}]asplit=2[voice][key]`,
+    `[${parts.length}:a]aformat=sample_rates=48000:channel_layouts=stereo,${tempo}atrim=0:${total0.toFixed(2)},volume=${level},afade=t=in:st=0:d=1.5,afade=t=out:st=${(total0 - 2.5).toFixed(2)}:d=2.5[bed]`,
+    `[bed][key]sidechaincompress=threshold=0.03:ratio=4:attack=40:release=600[ducked]`,
+    `[voice][ducked]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[mixed]`);
+  a = "mixed";
+}
 execFileSync("ffmpeg", ["-y", "-loglevel", "error", ...inputs, "-filter_complex", graph.join(";"), "-map", "[vout]", "-map", `[${a}]`,
   "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-r", String(FPS), "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", final]);
 const total = dur(final);

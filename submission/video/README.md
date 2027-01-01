@@ -4,6 +4,7 @@ Builds the Terreno demo video from three things: scenes recorded from the live s
 
 ```sh
 node capture.mjs     # records the public-page scenes and title cards into clips/
+node cards.mjs       # renders the code and phone scenes into recordings/ (if you have not recorded your own)
 node build.mjs       # assembles build/terreno-demo.mp4 from whatever exists so far
 ```
 
@@ -11,10 +12,14 @@ Needs Google Chrome and ffmpeg. `build.mjs` skips scenes that have no picture ye
 
 ## 1. Narration (ElevenLabs)
 
-`narration/01.txt` to `narration/09.txt` hold one scene each. Generate each as its own clip and save it next to its text file as `01.mp3`, `02.mp3` and so on.
+`narration/01.txt` to `narration/09.txt` hold one scene each.
 
-- Use the same voice and settings for all nine. A calm, warm voice suits the brand.
-- Listen for "naira" (NIGH-rah), "kobo" (KOH-boh) and "Terreno" (teh-REH-noh). If the voice gets one wrong, respell it in the text box.
+```sh
+ELEVENLABS_API_KEY=... node tts.mjs          # all nine scenes → narration/01.mp3 … 09.mp3
+ELEVENLABS_API_KEY=... node tts.mjs 05 08    # only these scenes
+```
+
+The default voice is "George" from ElevenLabs' default voices; set `VOICE_ID` for another. The key only needs the text-to-speech permission.
 
 ## 2. Your recordings
 

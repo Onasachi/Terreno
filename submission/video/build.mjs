@@ -30,7 +30,7 @@ for (let n = 0; n <= 10; n++) {
     "fps=30", "tpad=stop_mode=clone:stop_duration=60", ...fades, "format=yuv420p"].join(",");
   const part = join(out, `part-${nn}.mp4`);
   const audioIn = voice ? ["-i", voice] : ["-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo"];
-  const af = voice ? `adelay=${LEAD * 1000}:all=1,apad` : "anull";
+  const af = voice ? `loudnorm=I=-16:TP=-1.5:LRA=11,adelay=${LEAD * 1000}:all=1,apad` : "anull";
   execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", video, ...audioIn, "-map", "0:v:0", "-map", "1:a:0", "-vf", vf, "-af", af, "-t", length.toFixed(3),
     "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-r", "30", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2", part]);
   console.log(`scene ${nn}: ${length.toFixed(1)}s${voice ? "" : " (silent)"}${speed > 1.01 ? `, picture sped up ${speed.toFixed(2)}x` : ""}${clip / length > MAX_SPEED ? ", and trimmed" : ""}${clip < length - 0.5 ? ", last frame held" : ""}`);

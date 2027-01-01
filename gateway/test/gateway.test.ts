@@ -416,6 +416,49 @@ describe("gateway", () => {
     expect((await u.api("/v1/search", { query: "x", count: 21 })).status).toBe(400);
   });
 
+  it("prices at the feed rate plus a spread, or at a fixed rate", async () => {
+    const { refreshRate, currentRate } = await import("../src/pricing.ts");
+    const before = await currentRate(db);
+    try {
+      await refreshRate(db, { ...cfg, fxRateSpreadBps: 650 });
+      const spread = await currentRate(db);
+      expect(spread!.koboPerUsd).toBe(159750); // 1500 x 1.065
+      expect(spread!.source).toContain("+650bps");
+
+      await refreshRate(db, { ...cfg, fxRateFixed: 1480, fxRateUrl: "http://127.0.0.1:1/unreachable" });
+      const fixed = await currentRate(db);
+      expect(fixed!.koboPerUsd).toBe(148000);
+      expect(fixed!.source).toBe("FX_RATE_FIXED");
+      const models = await (await fetch(`${base}/v1/models`)).json();
+      expect(models.rate.usd_ngn).toBe("1480.00");
+
+      // A live market quote: Busha's price to buy USDT with naira.
+      let quote = "1590.50";
+      const busha = createServer((_q, r) => {
+        r.setHeader("content-type", "application/json");
+        r.end(JSON.stringify({ data: [{ id: "BTCNGN", buy_price: { amount: "9" } }, { id: "USDTNGN", buy_price: { amount: quote } }] }));
+      });
+      await new Promise<void>((ok) => busha.listen(0, "127.0.0.1", ok));
+      const market = { ...cfg, fxRateSource: "busha" as const, fxBushaUrl: urlOf(busha), fxRateSpreadBps: 650 };
+      try {
+        await refreshRate(db, market);
+        expect(await currentRate(db)).toMatchObject({ koboPerUsd: 159050, source: "busha USDTNGN buy" });
+        // A quote far from mid-market is refused; the feed plus the spread is used instead.
+        quote = "15.90";
+        await refreshRate(db, market);
+        expect((await currentRate(db))!.koboPerUsd).toBe(159750);
+        // Busha unreachable: same fallback.
+        await refreshRate(db, { ...market, fxBushaUrl: "http://127.0.0.1:1/unreachable" });
+        expect((await currentRate(db))!.source).toContain("+650bps");
+      } finally {
+        busha.close();
+      }
+    } finally {
+      await refreshRate(db, cfg); // back to the plain feed rate for the other tests
+    }
+    expect((await currentRate(db))!.koboPerUsd).toBe(before!.koboPerUsd);
+  });
+
   it("serves MCP: agents call tools on the same wallet", async () => {
     const u = await fundedUser("mcp@example.com", "1000.00");
     const mcp = (body: unknown, key = u.key.key) =>

@@ -1,0 +1,1 @@
+Now the only change to my code is one line: the base URL. The request is served by Chutes, subnet sixty-four. And look at the response. It cost one kobo, at today's exchange rate, and it names the subnet that answered.

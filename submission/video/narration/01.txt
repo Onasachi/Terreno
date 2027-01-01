@@ -1,0 +1,1 @@
+This is Terreno. AI APIs, priced in naira. If you build software in Nigeria, paying for AI is harder than using it. The APIs bill in dollars, by card, and our cards mostly don't work.

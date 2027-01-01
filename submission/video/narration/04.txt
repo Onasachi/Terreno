@@ -1,0 +1,1 @@
+I create an API key and give it a spend limit. This key can never spend more than five hundred naira.

@@ -7,7 +7,7 @@
 | Live product | https://terreno.world |
 | Quickstart and API docs | https://terreno.world/docs |
 | MCP server for AI agents | `https://terreno.world/mcp` |
-| Demo video | _to be added before submission_ |
+| Demo video | _to be added before submission_ ([script and build kit](submission/video)) |
 | Hackathon | 2026 Bittensor Global Hackathon, **Track 3: Build with Bittensor Subnets** |
 | Licence | MIT |
 

@@ -3,8 +3,8 @@
 Builds the Terreno demo video from three things: scenes recorded from the live site by a script, your own screen recordings of the signed-in steps, and narration.
 
 ```sh
-node capture.mjs     # records the public-page scenes and title cards into clips/
-node cards.mjs       # renders the code and phone scenes into recordings/ (if you have not recorded your own)
+node tts.mjs         # narration first: the scenes are timed to it
+node capture.mjs     # records the public pages, title cards and the animated code and phone scenes into clips/
 node build.mjs       # assembles build/terreno-demo.mp4 from whatever exists so far
 ```
 

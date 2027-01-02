@@ -48,7 +48,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <div style={{ maxWidth: 420 }}>
               <Logo size={24} />
               <p style={{ margin: "12px 0 0" }}>
-                AI APIs, priced in naira. Inference by Chutes (Bittensor SN64), search by Desearch (SN22).
+                AI APIs, priced in naira. Inference by Chutes (Bittensor SN64) with Engy (SN53) as backup, search by Desearch (SN22).
               </p>
             </div>
             <div className="links">

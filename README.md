@@ -69,6 +69,7 @@ Then, on every request:
 | Feature | What the developer gets |
 | --- | --- |
 | Chat completions, streaming and non-streaming | OpenAI format, served by Chutes (SN64). 42 open models today. |
+| Automatic failover | If Chutes cannot answer, the request is retried on Engy (SN53) for the models both serve. |
 | Web search | `POST /v1/search` returns results with sources, served by Desearch (SN22). |
 | Naira wallet | Bank-transfer top-ups through Bachs, credited in full. |
 | A receipt on every request | Cost in naira, the rate used, and the subnet, in the response body. |
@@ -85,8 +86,13 @@ Terreno runs no models. Its whole supply side is Bittensor subnets, and each doe
 | --- | --- | --- |
 | **Chutes, SN64** | All chat inference: every model in the price list, streaming and non-streaming. Its public price list is synced hourly and converted to naira. | `POST /v1/chat/completions`, `GET /v1/models` |
 | **Desearch, SN22** | Web search with sources and an optional cited summary. | `POST /v1/search`, MCP tool `terreno_search` |
+| **Engy, SN53** | Failover for chat. When Chutes fails before the first token, the request is retried on Engy for the models both serve, and the receipt says `"subnet": "engy", "failed_over": true`. | Any chat request during a Chutes outage; the `failed_over` field and the Failovers column in the dashboard |
 
-Two subnets are integrated and both are functional, demonstrable and doing distinct work. The design has a third slot: a failover adapter that retries a failed chat request on a second inference subnet (see [Roadmap](#roadmap)). It is built and tested against a stand-in, and is switched off on the live site until a third subnet is wired in. We say so on purpose, so nothing here is claimed that a judge cannot reproduce.
+Three subnets are integrated, and each is functional and does distinct work: one serves inference, one serves search, one keeps inference up when the first is down.
+
+**About the failover, precisely.** Six models fail over today: the four DeepSeek Flash versions, GLM-5.3 and GLM-5.4. They are the same open models on both subnets, and they cost less on Engy than on Chutes, so a failed-over request is charged the listed price and never loses money. Models whose name ends in `-TEE` do not fail over, on purpose: that suffix promises a trusted execution environment, and we will not silently serve the request somewhere that does not make the same promise.
+
+**How to see it without waiting for an outage.** Run the gateway locally with `CHUTES_API_KEY` left empty and the Engy settings from `.env.example`. Chutes refuses the request, Engy answers it. We ran exactly this on 2 January 2027: a non-streaming DeepSeek request and a streaming GLM-5.4 request were both answered by Engy and charged ₦0.33 and ₦0.59; a model outside the list returned 502 and was not charged.
 
 **Why subnets and not a centralised API.** Three reasons, all visible in the product:
 
@@ -150,7 +156,7 @@ Track 3 criteria, with where to look for each.
 | Product design and user experience | 10% | A designed brand and site; five-minute quickstart; get-started checklist; copyable test command with the new key; cost calculator; live price table; light and dark modes; works on a phone. |
 | Competitive advantage | 10% | Local payment rail plus local-currency pricing plus prepaid spend control. Dollar-billed gateways cannot match this without a Nigerian payment partner and a naira ledger. |
 | Growth and commercialisation potential | 10% | A working revenue model today (margin on each request), a market that repeats in every country with the same payment problem, and a supplier base that grows with every new subnet. See [Go-to-market](#go-to-market). |
-| Bonus: multiple subnet integrations | up to +10 | Two subnets with distinct, demonstrable jobs (+3). A third is the first roadmap item (+6). |
+| Bonus: multiple subnet integrations | up to +10 | Three subnets with distinct, demonstrable jobs: Chutes (inference), Desearch (search), Engy (failover). |
 
 ## Architecture
 
@@ -170,8 +176,8 @@ Track 3 criteria, with where to look for each.
  └───────┬───────────────┬───────────────┬───────────────────┘
          │               │               │
          ▼               ▼               ▼
-   Chutes (SN64)   Desearch (SN22)   Failover slot
-   chat inference  web search        (third subnet)
+   Chutes (SN64)   Desearch (SN22)   Engy (SN53)
+   chat inference  web search        chat failover
 
  Money in:  bank transfer ─► Bachs ─► signed webhook ─► wallet credit
  Rate:      Busha USDT/NGN buy price, hourly ─► naira prices
@@ -283,7 +289,7 @@ Terreno earns a margin on every request. Nothing is charged for an account, a ke
 
 | When | What |
 | --- | --- |
-| **Before submission** | A third subnet, wired into the failover slot, so chat survives a subnet outage. Curated model list. User interview findings. |
+| **Before submission** | Curated model list. More user interviews. Failover for more models as the two subnets' catalogues overlap further. |
 | **Month 1** | Password reset and email verification. Low-balance alerts by email. Automatic handling of under- and over-paid transfers. Image generation through a media subnet. |
 | **Month 2 to 3** | Team accounts and naira invoices for companies. Usage exports. Embeddings and speech through further subnets. Subnet routing by price and latency, per request. |
 | **Month 4 to 6** | Stablecoin deposits switched on. A second country and currency. A public status page with per-subnet reliability. |
@@ -320,7 +326,7 @@ All settings are environment variables, documented in [`.env.example`](.env.exam
 | --- | --- |
 | `CHUTES_API_KEY` | Chat inference on Chutes (SN64) |
 | `DESEARCH_API_KEY` | Search on Desearch (SN22) |
-| `FAILOVER_NAME`, `FAILOVER_BASE_URL`, `FAILOVER_API_KEY`, `FAILOVER_MODEL_MAP` | A second inference subnet with an OpenAI-compatible endpoint |
+| `FAILOVER_NAME`, `FAILOVER_BASE_URL`, `FAILOVER_API_KEY`, `FAILOVER_MODEL_MAP` | Chat failover on Engy (SN53), or any OpenAI-compatible subnet endpoint |
 | `BACHS_API_KEY`, `BACHS_WEBHOOK_SECRET`, `BACHS_BASE_URL` | Naira bank-transfer top-ups |
 | `MARGIN_BPS` | Margin in basis points (1500 = 15%) |
 | `FX_RATE_SOURCE`, `FX_RATE_SPREAD_BPS`, `FX_RATE_FIXED`, `FX_RATE_URL` | Where the dollar rate comes from |
@@ -409,14 +415,14 @@ The dashboard creates a Bachs checkout session limited to bank transfer. The wal
 | API keys, spend limits, dashboard, request log | Live |
 | MCP server | Live; used from Claude Code and the Claude app |
 | Market-rate pricing | Live |
-| Failover to a second inference subnet | Built and tested; off on the live site until a third subnet is wired in |
+| Failover to Engy (SN53) | Live for six models |
 | Stablecoin deposits | Built; off on the live site |
 | Email verification and password reset | Not built |
 | Image, audio and video models | Not built |
 
 ## Work done during the hackathon
 
-All of Terreno was designed and built during the hackathon period; the first commit is dated 31 December 2026. No code existed before it. The project depends on these third-party services: Chutes and Desearch (Bittensor subnets), Bachs (payments) and Busha's public price endpoint (exchange rate).
+All of Terreno was designed and built during the hackathon period; the first commit is dated 31 December 2026. No code existed before it. The project depends on these third-party services: Chutes, Desearch and Engy (Bittensor subnets), Bachs (payments) and Busha's public price endpoint (exchange rate).
 
 ## Licence
 

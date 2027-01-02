@@ -14,7 +14,7 @@ Terreno
 **Intro** (limit 200 characters)
 
 ```
-AI APIs, priced in naira. An OpenAI-compatible API Nigerian developers pay for by bank transfer, served by Bittensor subnets Chutes (SN64) and Desearch (SN22), with a naira receipt on every request.
+AI APIs, priced in naira. An OpenAI-compatible API Nigerian developers pay for by bank transfer, served by Bittensor subnets Chutes, Desearch and Engy, with a naira receipt on every request.
 ```
 
 **Sector** (up to 4): `AI`, `Infra`
@@ -62,6 +62,7 @@ Source: https://github.com/Onasachi/Terreno
 Subnets used in production:
 - Chutes, SN64: all chat inference (POST /v1/chat/completions)
 - Desearch, SN22: web search (POST /v1/search)
+- Engy, SN53: chat failover when Chutes cannot answer (six models)
 
 Judges: sign up at https://terreno.world/signup. Contact us for a funded test key if you would rather not make a bank transfer.
 ```
@@ -79,6 +80,7 @@ Paste into the Description box. Headings can be set with the editor's text-style
 > **How it uses Bittensor.** Terreno runs no models. Subnets are its entire supply side.
 > - Chutes (SN64) serves every chat request, streaming and non-streaming, across 42 open models. Its price list is synced hourly and converted to naira.
 > - Desearch (SN22) serves web search with sources.
+> - Engy (SN53) is the backup: if Chutes cannot answer, DeepSeek and GLM requests are retried there automatically, at the same price.
 > - Every response and every dashboard row names the subnet that did the work, so users see where their money goes.
 >
 > **What is in the product today.**
@@ -115,7 +117,7 @@ Paste into the "Progress During Hackathon" box.
 > - Pricing at a live market rate for the dollar, with a safe fallback.
 > - An MCP server with five tools, used from Claude Code and the Claude mobile app.
 > - The web app: a designed brand, landing page, cost calculator, docs and dashboard.
-> - A failover adapter for a second inference subnet, tested against a stand-in.
+> - Automatic failover to Engy (SN53), tested with real requests.
 > - 20 automated tests, including concurrency and ledger-balance checks.
 >
 > **Shipped**
@@ -130,7 +132,6 @@ Paste into the "Progress During Hackathon" box.
 > - Pricing at a mid-market rate about 6.5% below the real cost of a dollar.
 >
 > **Next**
-> - A third subnet in the failover slot.
 > - User interviews with Nigerian developers.
 
 ## Demo video script

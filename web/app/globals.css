@@ -13,6 +13,7 @@
   --clay-text: #a9482a;
   --blush: #f6e0d4;
   --butter: #f4e8c4;
+  --sage: #dbe8dd;
   --warn: #a9482a;
   --code-bg: #1d2a24;
   --code-ink: #efe9df;
@@ -42,6 +43,7 @@
     --clay-text: #eea084;
     --blush: #33251f;
     --butter: #322c1c;
+    --sage: #1d2e26;
     --warn: #eea084;
     --code-bg: #100e0c;
     --code-line: #2c2723;
@@ -197,9 +199,10 @@ section.band { padding: 104px 0 0; }
 .reasons li { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 8px 28px; padding: 22px 0; border-top: 1px solid var(--line); }
 .reasons li:last-child { border-bottom: 1px solid var(--line); }
 @media (max-width: 560px) { .reasons li { grid-template-columns: minmax(0, 1fr); } }
-.subnets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(310px, 100%), 1fr)); gap: 20px; }
+.subnets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr)); gap: 20px; }
 .subnet { border-radius: 26px; padding: 34px; background: var(--blush); }
 .subnet.b { background: var(--butter); }
+.subnet.c { background: var(--sage); }
 .subnet .sn { font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.04em; color: var(--clay-text); }
 .subnet h3 { font-size: 1.9rem; font-weight: 400; margin: 6px 0 10px; }
 .subnet p { margin: 0; color: var(--muted); max-width: 40ch; }

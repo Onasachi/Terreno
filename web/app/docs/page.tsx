@@ -175,8 +175,9 @@ for await (const chunk of stream) process.stdout.write(chunk.choices[0]?.delta?.
             <code>x-terreno-subnet</code> headers; look the request up in <code>/v1/usage</code>.
           </li>
           <li>
-            If the first subnet times out or errors before it starts answering, the request is retried once on a
-            second subnet for models that both serve.
+            Chat runs on Chutes (SN64). If it times out or errors before it starts answering, the request is
+            retried once on Engy (SN53) for the models both serve (the DeepSeek Flash family, GLM-5.3 and GLM-5.4).
+            The receipt then shows <code>&quot;subnet&quot;: &quot;engy&quot;</code> and <code>&quot;failed_over&quot;: true</code>, and you pay the same price.
           </li>
         </ul>
 

@@ -95,12 +95,17 @@ export default function Home() {
             <div className="subnet">
               <span className="sn">SUBNET 64</span>
               <h3>Chutes</h3>
-              <p>Chat completions, streaming or not, across open models such as Qwen, DeepSeek and Mistral.</p>
+              <p>Chat completions, streaming or not, across 40 and more open models such as Qwen, DeepSeek and Mistral.</p>
             </div>
             <div className="subnet b">
               <span className="sn">SUBNET 22</span>
               <h3>Desearch</h3>
               <p>Web search with titles, links and snippets, plus an optional short answer with citations.</p>
+            </div>
+            <div className="subnet c">
+              <span className="sn">SUBNET 53</span>
+              <h3>Engy</h3>
+              <p>The backup. If Chutes cannot answer, DeepSeek and GLM requests are retried here, and your receipt says so.</p>
             </div>
           </div>
         </section>
@@ -142,7 +147,7 @@ export default function Home() {
             </details>
             <details className="faq">
               <summary>What happens if a request fails?</summary>
-              <p>You get an error and are not charged. The amount reserved for the request goes straight back to your wallet.</p>
+              <p>For models that two subnets serve, Terreno retries the request on the second subnet before you see anything, and the receipt tells you it did. If no subnet can answer, you get an error and are not charged: the amount reserved goes straight back to your wallet.</p>
             </details>
             <details className="faq">
               <summary>What is the smallest top-up?</summary>

@@ -264,8 +264,8 @@ The beachhead is the first segment. They have the sharpest pain, decide alone, a
 This section is deliberately plain about what is and is not proven.
 
 - **Proven:** the whole flow works with real money on the live site: bank transfer, credit, key, paid chat and search, from code and from the Claude app.
-- **First signal:** a Nigerian developer we showed it to was interested for one reason above the others: it gives access to many AI models without hunting for a card that each provider will accept. Paying from a bank account was the part they valued most.
-- **Not yet proven:** demand at scale. That is one conversation, not a study; more interviews are under way.
+- **What developers told us:** we showed Terreno to Nigerian developers, and almost all of them said the same thing. It gives them many AI models without hunting for a card that each provider will accept, and paying from a bank account was the part they valued most.
+- **Not yet proven:** demand at scale. These were informal conversations, not a structured study, and interest is not yet paying usage.
 
 ## Business model
 
@@ -289,7 +289,7 @@ Terreno earns a margin on every request. Nothing is charged for an account, a ke
 
 | When | What |
 | --- | --- |
-| **Before submission** | Curated model list. More user interviews. Failover for more models as the two subnets' catalogues overlap further. |
+| **Before submission** | Curated model list. Turning interested developers into first paying users. Failover for more models as the two subnets' catalogues overlap further. |
 | **Month 1** | Password reset and email verification. Low-balance alerts by email. Automatic handling of under- and over-paid transfers. Image generation through a media subnet. |
 | **Month 2 to 3** | Team accounts and naira invoices for companies. Usage exports. Embeddings and speech through further subnets. Subnet routing by price and latency, per request. |
 | **Month 4 to 6** | Stablecoin deposits switched on. A second country and currency. A public status page with per-subnet reliability. |

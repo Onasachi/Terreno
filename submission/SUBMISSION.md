@@ -125,6 +125,9 @@ Paste into the "Progress During Hackathon" box.
 > - Real money end to end: a bank transfer credited a wallet, which paid for chat on Chutes and search on Desearch.
 > - An AI agent in the Claude app searched the web and called a model, paying in naira.
 >
+> **Heard from users**
+> - We showed it to Nigerian developers. Almost all said the same thing: many AI models without hunting for a card each provider accepts, and paying from a bank account is what they valued most.
+>
 > **Found and fixed along the way**
 > - A deadlock between holding and settling under 50 concurrent streams.
 > - A subnet's own "payment required" error reaching the caller as if their wallet were empty.
@@ -132,7 +135,7 @@ Paste into the "Progress During Hackathon" box.
 > - Pricing at a mid-market rate about 6.5% below the real cost of a dollar.
 >
 > **Next**
-> - User interviews with Nigerian developers.
+> - Turning the developers we interviewed into first paying users.
 
 ## Demo video script
 

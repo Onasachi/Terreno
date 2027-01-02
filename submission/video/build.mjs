@@ -20,11 +20,11 @@ const LEAD = 0.5, TAIL = 0.55, MAX_SPEED = 3, FADE = 0.4, BG = "0x1b3b2e", FPS =
 const FONT = process.env.CAPTION_FONT ?? "/System/Library/Fonts/Avenir Next.ttc";
 const CAPTIONS = {
   "01": "The problem: AI is billed in dollars, by card",
-  "02": "The supply: Bittensor subnets",
+  "02": "The supply: three Bittensor subnets",
   "03": "Step 1  ·  Top up by bank transfer",
   "04": "Step 2  ·  Create a key with a spend limit",
   "05": "Step 3  ·  Change one line of code",
-  "06": "Two subnets, one wallet, every request logged",
+  "06": "One wallet across every subnet, every request logged",
   "07": "Works with AI agents through MCP",
   "08": "Public prices in naira, at a live market rate",
 };

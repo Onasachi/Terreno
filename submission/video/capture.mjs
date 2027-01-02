@@ -129,12 +129,12 @@ const phone = `<div style="flex:1"><div class="k" data-in="0.1">MCP server</div>
 
 await scene("scene-00-title", own(green, `<div class="k" data-in="0.2">terreno</div><h1 data-in="0.5">Build with AI.<br>Pay in <em>naira</em>.</h1><p data-in="1.2">An AI API for Nigerian builders, served by Bittensor subnets.</p>`), [{ anim: 4 }]);
 await scene("scene-01-home", home, [{ hold: 5 }, { to: () => yOf("#how", 40), over: 4 }, { hold: 5 }], length("01", 14));
-await scene("scene-02-subnets", async () => { await home(); await scrollTo(await yOf("#why", 40)); await sleep(400); }, [{ hold: 3 }, { to: () => yOf("#subnets", 60), over: 4 }, { hold: 5 }], length("02", 12));
+await scene("scene-02-subnets", async () => { await home(); await scrollTo(await yOf("#why", 40)); await sleep(400); }, [{ hold: 2 }, { to: () => yOf("#subnets", 60), over: 3 }, { hold: 9 }], length("02", 12));
 await scene("scene-05-code", own(dark, code), [{ anim: L5 }]);
 await scene("scene-07-claude", own(dark, phone), [{ anim: L7 }]);
 await scene("scene-08-prices", async () => { await home(); await scrollTo(await yOf("#calculator", 60)); await sleep(1200); }, [{ hold: 5 }, { to: () => yOf("#prices", 60), over: 3 }, { hold: 4 }], length("08", 12));
 await scene("scene-09-close", async () => { await home(); await scrollTo(await yOf(".closer", 260)); await sleep(600); }, [{ hold: 9 }], length("09", 9));
-await scene("scene-10-end", own(green, `<div class="k" data-in="0.1">terreno</div><h1 data-in="0.3">Start on <em>solid ground</em>.</h1><div class="u" data-in="0.9">terreno.world</div><p data-in="1.3" style="font-size:34px;margin-top:20px;max-width:none">github.com/Onasachi/Terreno &nbsp;·&nbsp; Built on Chutes (SN64) and Desearch (SN22)</p>`), [{ anim: 5 }]);
+await scene("scene-10-end", own(green, `<div class="k" data-in="0.1">terreno</div><h1 data-in="0.3">Start on <em>solid ground</em>.</h1><div class="u" data-in="0.9">terreno.world</div><p data-in="1.3" style="font-size:34px;margin-top:20px;max-width:none">github.com/Onasachi/Terreno &nbsp;·&nbsp; Built on Chutes (SN64), Desearch (SN22) and Engy (SN53)</p>`), [{ anim: 5 }]);
 
 ws.close(); chrome.kill();
 rmSync(work, { recursive: true, force: true });

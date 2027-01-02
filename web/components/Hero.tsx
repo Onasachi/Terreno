@@ -8,6 +8,7 @@ export function HeroFacts() {
   return (
     <ul className="facts">
       <li><b>₦100</b> minimum top-up</li>
+      <li><b>3</b> Bittensor subnets</li>
       {data && (
         <>
           <li><b>{data.models.length}</b> models</li>

@@ -8,7 +8,7 @@ import "./globals.css";
 import { Logo } from "@/components/Logo";
 
 const description =
-  "An OpenAI-compatible API you pay for in naira by bank transfer. Every request is served by a Bittensor subnet.";
+  "An OpenAI-compatible API you pay for in naira by bank transfer. Served by three Bittensor subnets: Chutes, Desearch and Engy.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://terreno.world"),

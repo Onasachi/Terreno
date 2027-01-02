@@ -1,1 +1,1 @@
-Bittensor subnets already sell inference and search at very low prices. Terreno connects them to something every Nigerian developer has: a bank account.
+Bittensor subnets already sell inference and search at very low prices. Terreno runs on three of them: Chutes for inference, Desearch for search, and Engy as the backup when Chutes is down. And it connects them to something every Nigerian developer has: a bank account.

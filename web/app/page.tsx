@@ -15,6 +15,7 @@ const reasons = [
   ["A receipt on every request", "Each response says what it cost in naira, the exchange rate used and which subnet answered."],
   ["You cannot overspend", "The wallet is prepaid, every key can carry a limit, and a request that fails is not charged."],
   ["A rate you can check", "Prices follow a live market rate for the dollar, refreshed every hour and shown on this page."],
+  ["A backup subnet", "If the subnet serving your model goes down, DeepSeek and GLM requests are retried on a second one, at the same price."],
   ["Streaming, the same way", "Replies stream token by token in the OpenAI format, and you pay for exactly what was used."],
   ["Web search included", "One more endpoint returns search results with sources, paid from the same wallet."],
   ["Ready for AI agents", "Terreno is also an MCP server. Add it to Claude and your agent can chat, search and check its balance."],
@@ -89,7 +90,7 @@ export default function Home() {
           <div className="head">
             <span className="eyebrow">Under the ground</span>
             <h2>Served by Bittensor subnets</h2>
-            <p>Terreno runs no models of its own. Every request goes to a decentralised subnet, and your dashboard shows your spend on each.</p>
+            <p>Terreno runs no models of its own. Three decentralised subnets do the work, and your dashboard shows your spend on each.</p>
           </div>
           <div className="subnets">
             <div className="subnet">

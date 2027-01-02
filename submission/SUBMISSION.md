@@ -137,6 +137,14 @@ Paste into the "Progress During Hackathon" box.
 > **Next**
 > - Turning the developers we interviewed into first paying users.
 
+## Demo video
+
+Paste this link in the form's Demo Video field:
+
+```
+https://youtu.be/DoZmf0bO1NU
+```
+
 ## Demo video script
 
 Target length: **about three minutes**. Record at 1920x1080. Speak slowly; the pictures carry it.

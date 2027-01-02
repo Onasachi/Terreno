@@ -137,4 +137,5 @@ await scene("scene-09-close", async () => { await home(); await scrollTo(await y
 await scene("scene-10-end", own(green, `<div class="k" data-in="0.1">terreno</div><h1 data-in="0.3">Start on <em>solid ground</em>.</h1><div class="u" data-in="0.9">terreno.world</div><p data-in="1.3" style="font-size:34px;margin-top:20px;max-width:none">github.com/Onasachi/Terreno &nbsp;·&nbsp; Built on Chutes (SN64), Desearch (SN22) and Engy (SN53)</p>`), [{ anim: 5 }]);
 
 ws.close(); chrome.kill();
-rmSync(work, { recursive: true, force: true });
+await sleep(500); // let Chrome finish writing its profile before it is removed
+try { rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }); } catch {}

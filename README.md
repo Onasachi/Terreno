@@ -258,7 +258,8 @@ The beachhead is the first segment. They have the sharpest pain, decide alone, a
 This section is deliberately plain about what is and is not proven.
 
 - **Proven:** the whole flow works with real money on the live site: bank transfer, credit, key, paid chat and search, from code and from the Claude app.
-- **Not yet proven:** demand from developers other than the team. User interviews are in progress; findings will be added here before submission.
+- **First signal:** a Nigerian developer we showed it to was interested for one reason above the others: it gives access to many AI models without hunting for a card that each provider will accept. Paying from a bank account was the part they valued most.
+- **Not yet proven:** demand at scale. That is one conversation, not a study; more interviews are under way.
 
 ## Business model
 
